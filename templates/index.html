@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bellhaven CRM Sync — Review Queue</title>
+<style>
+  :root {
+    --bg: #f6f8fa;
+    --card: #ffffff;
+    --border: #d8dee4;
+    --text: #1f2328;
+    --muted: #59636e;
+    --green: #1a7f37;
+    --green-bg: #dafbe1;
+    --red: #cf222e;
+    --red-bg: #ffebe9;
+    --amber: #9a6700;
+    --amber-bg: #fff8c5;
+    --blue: #0969da;
+    --blue-bg: #ddf4ff;
+    --purple: #8250df;
+    --purple-bg: #fbefff;
+    --brand: #2E5D50;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.45; }
+  header { background: var(--brand); color: #fff; padding: 16px 28px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+  header h1 { margin: 0; font-size: 20px; font-weight: 600; }
+  header .sub { font-size: 13px; opacity: 0.85; }
+  .btn { border: 1px solid var(--border); background: #fff; color: var(--text); padding: 8px 14px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .btn:hover { background: #f3f4f6; }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn-sync { background: #C9A227; border-color: #b08c1e; color: #1f2328; }
+  .btn-sync:hover { background: #d6b13a; }
+  .btn-approve { background: var(--green); border-color: var(--green); color: #fff; }
+  .btn-approve:hover { background: #156d2f; }
+  .btn-reject { background: #fff; border-color: var(--red); color: var(--red); }
+  .btn-reject:hover { background: var(--red-bg); }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 20px 24px 64px; }
+  .banner { display: none; padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; font-size: 14px; background: var(--blue-bg); border: 1px solid #80ccff; color: #0550ae; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .stat { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; }
+  .stat .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .stat .val { font-size: 26px; font-weight: 700; margin-top: 4px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; border-bottom: 1px solid var(--border); padding-bottom: 12px; }
+  .tab { border: 1px solid var(--border); background: #fff; color: var(--text); padding: 6px 12px; border-radius: 20px; font-size: 13px; cursor: pointer; }
+  .tab.active { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 600; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; margin-bottom: 16px; }
+  .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+  .card h3 { margin: 4px 0 6px; font-size: 17px; }
+  .badge { display: inline-block; padding: 2px 9px; border-radius: 12px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+  .cat-chow_split, .cat-divestiture_chow { background: var(--amber-bg); color: var(--amber); border: 1px solid #d4a72c; }
+  .cat-reparent { background: var(--blue-bg); color: var(--blue); }
+  .cat-duplicate { background: var(--purple-bg); color: var(--purple); }
+  .cat-create_account { background: var(--green-bg); color: var(--green); }
+  .cat-update_account { background: #eaeef2; color: #24292f; }
+  .cat-missing_from_website { background: var(--red-bg); color: var(--red); }
+  .status-approved { background: var(--green-bg); color: var(--green); }
+  .status-rejected { background: var(--red-bg); color: var(--red); }
+  .sop-box { background: var(--amber-bg); border-left: 4px solid #d4a72c; padding: 10px 14px; border-radius: 4px; margin: 10px 0; font-size: 13px; font-weight: 600; color: #6e4900; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 12px 0; }
+  @media (max-width: 780px) { .grid2 { grid-template-columns: 1fr; } }
+  .panel { background: #f6f8fa; border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; font-size: 13px; }
+  .panel h4 { margin: 0 0 8px; font-size: 12px; text-transform: uppercase; color: var(--muted); letter-spacing: 0.04em; }
+  .kv { display: grid; grid-template-columns: 120px 1fr; gap: 4px 8px; }
+  .kv .k { color: var(--muted); font-weight: 600; }
+  .evidence ul { margin: 6px 0 0 18px; padding: 0; font-size: 13.5px; }
+  .evidence li { margin-bottom: 4px; }
+  .api-box { background: #0d1117; color: #e6edf3; padding: 12px 14px; border-radius: 8px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; overflow-x: auto; margin-top: 10px; }
+  .api-step { margin-bottom: 10px; }
+  .api-step:last-child { margin-bottom: 0; }
+  .api-method { color: #7ee787; font-weight: 700; }
+  .actions-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+  .note-input { flex: 1; min-width: 220px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; font-size: 13px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  th { background: #f6f8fa; font-size: 12px; text-transform: uppercase; color: var(--muted); }
+  .empty { text-align: center; padding: 36px; color: var(--muted); background: var(--card); border: 1px solid var(--border); border-radius: 10px; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Bellhaven Senior Living — CRM Sync Review Queue</h1>
+    <div class="sub">Human-in-the-loop approval required before any write hits the CRM API.</div>
+  </div>
+  <div>
+    <button id="syncBtn" class="btn btn-sync" onclick="runSyncNow()">Run Sync Now</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <div id="banner" class="banner"></div>
+  <div id="stats" class="stats"></div>
+  <div id="tabs" class="tabs"></div>
+  <div id="content"></div>
+</div>
+
+<script>
+const CATEGORY_LABELS = {
+  chow_split: "CHOW Split",
+  divestiture_chow: "Divestiture CHOW",
+  reparent: "Re-parent",
+  duplicate: "Duplicate",
+  update_account: "Rename / Address Fix",
+  create_account: "New Account",
+  missing_from_website: "Missing from Website"
+};
+
+let currentTab = "pending_all";
+let summaryData = null;
+let allProposals = [];
+let confidentMatches = [];
+
+function esc(v) {
+  return String(v == null ? "" : v)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function fmtMoney(v) {
+  const n = Number(v || 0);
+  return "$" + n.toLocaleString("en-US", { maximumFractionDigits: 0 });
+}
+
+function showBanner(msg) {
+  const b = document.getElementById("banner");
+  b.textContent = msg;
+  b.style.display = "block";
+}
+
+async function loadAll() {
+  const [sRes, pRes, cRes] = await Promise.all([
+    fetch("/api/summary"),
+    fetch("/api/proposals"),
+    fetch("/api/confident-matches")
+  ]);
+  summaryData = await sRes.json();
+  allProposals = await pRes.json();
+  confidentMatches = await cRes.json();
+  renderStats();
+  renderTabs();
+  renderContent();
+}
+
+function renderStats() {
+  const lr = summaryData.last_run || {};
+  const cards = [
+    { label: "Website Locations", val: lr.website_count ?? "-" },
+    { label: "CRM Accounts", val: lr.crm_account_count ?? "-" },
+    { label: "Confident Matches", val: summaryData.confident_matches },
+    { label: "Pending Proposals", val: summaryData.pending },
+    { label: "Approved", val: summaryData.approved },
+    { label: "Rejected", val: summaryData.rejected }
+  ];
+  document.getElementById("stats").innerHTML = cards.map(function(c) {
+    return '<div class="stat"><div class="label">' + esc(c.label) + '</div><div class="val">' + esc(c.val) + '</div></div>';
+  }).join("");
+}
+
+function renderTabs() {
+  const pbc = summaryData.pending_by_category || {};
+  const tabs = [
+    { id: "pending_all", label: "All Pending (" + summaryData.pending + ")" },
+    { id: "cat:chow_split", label: "CHOW Split (" + (pbc.chow_split || 0) + ")" },
+    { id: "cat:divestiture_chow", label: "Divestiture CHOW (" + (pbc.divestiture_chow || 0) + ")" },
+    { id: "cat:reparent", label: "Re-parent (" + (pbc.reparent || 0) + ")" },
+    { id: "cat:duplicate", label: "Duplicates (" + (pbc.duplicate || 0) + ")" },
+    { id: "cat:update_account", label: "Rename / Address (" + (pbc.update_account || 0) + ")" },
+    { id: "cat:create_account", label: "New Accounts (" + (pbc.create_account || 0) + ")" },
+    { id: "cat:missing_from_website", label: "Missing from Web (" + (pbc.missing_from_website || 0) + ")" },
+    { id: "confident", label: "Confident Matches (" + summaryData.confident_matches + ")" },
+    { id: "audit", label: "Audit Log (" + (summaryData.approved + summaryData.rejected) + ")" }
+  ];
+  document.getElementById("tabs").innerHTML = tabs.map(function(t) {
+    const cls = currentTab === t.id ? "tab active" : "tab";
+    return '<button class="' + cls + '" onclick="switchTab(\'' + t.id + '\')">' + esc(t.label) + '</button>';
+  }).join("");
+}
+
+function switchTab(id) {
+  currentTab = id;
+  renderTabs();
+  renderContent();
+}
+
+function renderSidePanelWebsite(w) {
+  if (!w) {
+    return '<div class="panel"><h4>Website Data (Bellhaven)</h4><div style="color:#59636e">Not listed on the Bellhaven website.</div></div>';
+  }
+  return '<div class="panel"><h4>Website Data (Bellhaven)</h4><div class="kv">' +
+    '<div class="k">Name</div><div>' + esc(w.name) + '</div>' +
+    '<div class="k">Address</div><div>' + esc(w.street) + '<br>' + esc(w.city) + ', ' + esc(w.state) + ' ' + esc(w.zip) + '</div>' +
+    '<div class="k">Care Offerings</div><div>' + esc((w.care_offerings || []).join(", ")) + ' (' + esc(w.crm_care_type) + ')</div>' +
+    '<div class="k">Administrator</div><div>' + esc(w.administrator || "-") + '</div>' +
+    '<div class="k">Phone</div><div>' + esc(w.phone || "-") + '</div>' +
+    '<div class="k">Source</div><div><a href="' + esc(w.url) + '" target="_blank" rel="noopener">' + esc(w.slug) + '</a></div>' +
+    '</div></div>';
+}
+
+function renderSidePanelCrm(c) {
+  if (!c) {
+    return '<div class="panel"><h4>CRM Data</h4><div style="color:#59636e">No matching CRM account exists yet.</div></div>';
+  }
+  const contacts = (c.contacts || []).map(function(x) { return x.name + (x.title ? " (" + x.title + ")" : ""); }).join(", ") || "None";
+  let extra = "";
+  if (c.new_owner_account) {
+    const no = c.new_owner_account;
+    extra = '<div class="k">Competing Acct</div><div><strong>' + esc(no.account_id) + '</strong> — ' + esc(no.name) + ' (' + esc(no.parent_name || "No Parent") + ')</div>';
+  }
+  return '<div class="panel"><h4>CRM Data</h4><div class="kv">' +
+    '<div class="k">Account ID</div><div><code>' + esc(c.account_id) + '</code></div>' +
+    '<div class="k">Name</div><div>' + esc(c.name) + '</div>' +
+    '<div class="k">Parent</div><div>' + esc(c.parent_name || "(None)") + '</div>' +
+    '<div class="k">Address</div><div>' + esc(c.billing_street) + '<br>' + esc(c.billing_city) + ', ' + esc(c.billing_state) + ' ' + esc(c.billing_zip) + '</div>' +
+    '<div class="k">Status / Care</div><div>' + esc(c.status) + ' · ' + esc(c.care_type || "-") + '</div>' +
+    '<div class="k">Revenue / AR</div><div><strong>Rev: ' + fmtMoney(c.lifetime_revenue) + '</strong> · <strong>AR: ' + fmtMoney(c.outstanding_ar) + '</strong></div>' +
+    '<div class="k">Phone</div><div>' + esc(c.phone || "-") + '</div>' +
+    '<div class="k">Contacts</div><div>' + esc(contacts) + '</div>' +
+    extra +
+    '</div></div>';
+}
+
+function renderProposalCard(p, showButtons) {
+  const catLabel = CATEGORY_LABELS[p.category] || p.category;
+  const sop = p.sop_warning ? '<div class="sop-box">' + esc(p.sop_warning) + '</div>' : '';
+  const evidenceLis = (p.evidence || []).map(function(e) { return '<li>' + esc(e) + '</li>'; }).join("");
+  const apiSteps = (p.actions || []).map(function(a) {
+    return '<div class="api-step"><div><span class="api-method">' + esc(a.method) + '</span> ' + esc(a.endpoint) + ' — ' + esc(a.description) + '</div>' +
+      '<pre style="margin:6px 0 0;white-space:pre-wrap;">' + esc(JSON.stringify(a.payload, null, 2)) + '</pre></div>';
+  }).join("");
+
+  let footer = "";
+  if (showButtons) {
+    footer = '<div class="actions-bar">' +
+      '<input class="note-input" id="note-' + p.id + '" placeholder="Optional reviewer note (saved to audit log)...">' +
+      '<button class="btn btn-approve" id="app-' + p.id + '" onclick="decide(' + p.id + ', \'approve\')">Approve &amp; Write to CRM</button>' +
+      '<button class="btn btn-reject" id="rej-' + p.id + '" onclick="decide(' + p.id + ', \'reject\')">Reject</button>' +
+      '</div>';
+  } else {
+    const statusCls = p.status === "approved" ? "status-approved" : "status-rejected";
+    const execHtml = p.execution_result
+      ? '<div class="api-box" style="margin-top:8px;"><strong>CRM Execution Response:</strong><pre style="margin:6px 0 0;white-space:pre-wrap;">' + esc(JSON.stringify(p.execution_result, null, 2)) + '</pre></div>'
+      : '';
+    footer = '<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:13px;">' +
+      '<span class="badge ' + statusCls + '">' + esc(p.status) + '</span> ' +
+      'Decided at <code>' + esc(p.decided_at || "") + '</code>' +
+      (p.decision_note ? ' · Note: ' + esc(p.decision_note) : '') +
+      execHtml +
+      '</div>';
+  }
+
+  return '<div class="card">' +
+    '<div class="card-head">' +
+      '<div>' +
+        '<span class="badge cat-' + esc(p.category) + '">' + esc(catLabel) + '</span> ' +
+        '<code style="font-size:11px;color:#59636e;">' + esc(p.proposal_key) + '</code>' +
+        '<h3>' + esc(p.title) + '</h3>' +
+        '<div style="font-size:13.5px;color:#59636e;">' + esc(p.summary) + '</div>' +
+      '</div>' +
+    '</div>' +
+    sop +
+    '<div class="grid2">' + renderSidePanelWebsite(p.website_data) + renderSidePanelCrm(p.crm_data) + '</div>' +
+    '<div class="evidence"><strong style="font-size:13px;">Evidence &amp; Reasoning</strong><ul>' + evidenceLis + '</ul></div>' +
+    '<div class="api-box">' + apiSteps + '</div>' +
+    footer +
+    '</div>';
+}
+
+function renderContent() {
+  const el = document.getElementById("content");
+  if (currentTab === "confident") {
+    if (!confidentMatches.length) {
+      el.innerHTML = '<div class="empty">No confident matches recorded yet. Click Run Sync Now.</div>';
+      return;
+    }
+    const rows = confidentMatches.map(function(m) {
+      return '<tr><td><a href="' + esc(m.website_url) + '" target="_blank" rel="noopener">' + esc(m.website_name) + '</a></td>' +
+        '<td>' + esc(m.website_address) + '</td>' +
+        '<td><code>' + esc(m.crm_account_id) + '</code><br>' + esc(m.crm_name) + '</td>' +
+        '<td>' + esc(m.note || "Exact match") + '</td></tr>';
+    }).join("");
+    el.innerHTML = '<table><thead><tr><th>Website Location</th><th>Website Address</th><th>CRM Account</th><th>Match Notes</th></tr></thead><tbody>' + rows + '</tbody></table>';
+    return;
+  }
+
+  if (currentTab === "audit") {
+    const decided = allProposals.filter(function(p) { return p.status !== "pending"; });
+    if (!decided.length) {
+      el.innerHTML = '<div class="empty">No approved or rejected decisions yet.</div>';
+      return;
+    }
+    el.innerHTML = decided.map(function(p) { return renderProposalCard(p, false); }).join("");
+    return;
+  }
+
+  let list = allProposals.filter(function(p) { return p.status === "pending"; });
+  if (currentTab.startsWith("cat:")) {
+    const cat = currentTab.slice(4);
+    list = list.filter(function(p) { return p.category === cat; });
+  }
+  if (!list.length) {
+    el.innerHTML = '<div class="empty">No pending proposals in this category.</div>';
+    return;
+  }
+  el.innerHTML = list.map(function(p) { return renderProposalCard(p, true); }).join("");
+}
+
+async function decide(id, action) {
+  const noteEl = document.getElementById("note-" + id);
+  const appBtn = document.getElementById("app-" + id);
+  const rejBtn = document.getElementById("rej-" + id);
+  if (appBtn) appBtn.disabled = true;
+  if (rejBtn) rejBtn.disabled = true;
+
+  try {
+    const res = await fetch("/api/proposals/" + id + "/" + action, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ note: noteEl ? noteEl.value : "" })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      alert("Error: " + (data.detail || res.statusText));
+    } else {
+      showBanner("Proposal #" + id + " " + (action === "approve" ? "approved" : "rejected") + " successfully.");
+    }
+  } catch (err) {
+    alert("Request failed: " + err);
+  } finally {
+    await loadAll();
+  }
+}
+
+async function runSyncNow() {
+  const btn = document.getElementById("syncBtn");
+  btn.disabled = true;
+  btn.textContent = "Syncing...";
+  try {
+    const res = await fetch("/api/sync", { method: "POST" });
+    const data = await res.json();
+    if (!res.ok) {
+      alert("Sync failed: " + (data.detail || res.statusText));
+    } else {
+      showBanner(
+        "Sync complete: " + data.website_locations + " website locations, " +
+        data.crm_accounts + " CRM accounts, " +
+        data.new_proposals + " new proposals, " +
+        data.refreshed_pending + " pending refreshed, " +
+        data.skipped_decided + " already decided and skipped (idempotent)."
+      );
+    }
+  } catch (err) {
+    alert("Sync error: " + err);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Run Sync Now";
+    await loadAll();
+  }
+}
+
+loadAll();
+</script>
+</body>
+</html>

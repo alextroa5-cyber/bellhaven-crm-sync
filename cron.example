@@ -1,0 +1,3 @@
+# Daily Bellhaven CRM Sync (6:00 AM local server time)
+# Never writes to the live CRM; updates the local SQLite review queue idempotently.
+0 6 * * * cd /path/to/bellhaven-crm-sync && .venv/bin/python sync.py >> sync.log 2>&1
